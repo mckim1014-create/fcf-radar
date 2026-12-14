@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="{{ site.language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ site.name }} — {{ site.tagline }}{% endblock %}</title>
+<meta name="description" content="{% block description %}한국·미국 상장사의 분기별 잉여현금흐름(FCF)을 추적하고, 네러티브가 숫자로 연결되는 FCF 턴어라운드 종목을 찾습니다.{% endblock %}">
+<link rel="canonical" href="{{ canonical }}">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ self.description() }}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ canonical }}">
+<link rel="stylesheet" href="{{ url('static/style.css') }}">
+{% if ads.enabled and not demo %}
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ ads.client }}" crossorigin="anonymous"></script>
+{% endif %}
+{% if site.google_analytics_id and not demo %}
+<script async src="https://www.googletagmanager.com/gtag/js?id={{ site.google_analytics_id }}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','{{ site.google_analytics_id }}');</script>
+{% endif %}
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="logo" href="{{ url() }}"><span class="logo-mark">▲</span>{{ site.name }}</a>
+    <nav>
+      <a href="{{ url() }}">시그널</a>
+      <a href="{{ url('narrative/') }}">네러티브</a>
+      <a href="{{ url('about/') }}">방법론</a>
+    </nav>
+  </div>
+</header>
+{% if demo %}<div class="demo-banner">데모 데이터입니다 — 삼성SDI만 실제 공시 수치(2025Q3~2026Q3), 나머지 'DEMO' 종목은 시그널 예시용 가상 수치</div>{% endif %}
+<main class="wrap">
+{% block body %}{% endblock %}
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <p>데이터: 금융감독원 OpenDART · 미국 SEC EDGAR. FCF = 영업활동현금흐름 − CAPEX. 갱신 {{ generated }}.</p>
+    <p>본 사이트의 정보는 투자 권유가 아니며, 공시 원문과 다를 수 있습니다. 투자 판단과 책임은 본인에게 있습니다.</p>
+    <p><a href="{{ url('about/') }}">방법론·문의</a> · <a href="{{ url('privacy/') }}">개인정보처리방침</a></p>
+  </div>
+</footer>
+<script src="{{ url('static/app.js') }}" defer></script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>관리자 — {{ site.name }}</title>
+<link rel="stylesheet" href="{{ url('static/style.css') }}">
+<link rel="stylesheet" href="{{ url('static/admin.css') }}">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="logo" href="{{ url() }}"><span class="logo-mark">▲</span>{{ site.name }} <span class="adm-tag">관리자</span></a>
+    <span id="conn" class="conn off">연결 안 됨</span>
+  </div>
+</header>
+
+<main class="wrap adm" id="app"
+      data-repo="{{ admin.github_repo or '' }}"
+      data-branch="{{ admin.branch or 'main' }}"
+      data-signals="{{ url('signals.json') }}">
+
+  <section class="panel" id="setup">
+    <h2>GitHub 연결</h2>
+    <p class="muted small">저장하면 GitHub 저장소에 바로 커밋되고, 몇 분 뒤 사이트가 다시 배포됩니다.
+      토큰은 <b>이 브라우저에만</b> 저장되며 다른 곳으로 보내지지 않습니다(GitHub 외). 공용 PC에서는 쓰지 마세요.</p>
+    <div class="grid2">
+      <label>저장소 (아이디/저장소이름)<input id="s-repo" placeholder="예) 내아이디/fcf-radar" autocomplete="off"></label>
+      <label>브랜치<input id="s-branch" placeholder="main" autocomplete="off"></label>
+      <label class="span2">GitHub 토큰
+        <input id="s-token" type="password" placeholder="github_pat_..." autocomplete="off">
+      </label>
+    </div>
+    <div class="row">
+      <button id="b-connect" class="btn primary">연결</button>
+      <button id="b-logout" class="btn" hidden>토큰 지우기</button>
+      <span id="setup-msg" class="msg"></span>
+    </div>
+    <details class="help"><summary>토큰 만드는 법</summary>
+      <ol>
+        <li>github.com → 오른쪽 위 프로필 → <b>Settings</b> → 맨 아래 <b>Developer settings</b></li>
+        <li><b>Personal access tokens → Fine-grained tokens → Generate new token</b></li>
+        <li>Repository access: <b>Only select repositories</b> → 이 사이트 저장소만 선택</li>
+        <li>Permissions → Repository permissions:
+          <b>Contents: Read and write</b>, <b>Actions: Read and write</b></li>
+        <li>만료 기간은 원하는 대로 (만료되면 새로 만들어 여기 다시 붙여넣기)</li>
+      </ol>
+    </details>
+  </section>
+
+  <div id="work" hidden>
+    <nav class="tabs" role="tablist">
+      <button class="tab on" data-tab="nar">네러티브</button>
+      <button class="tab" data-tab="upload">파일 업로드</button>
+      <button class="tab" data-tab="raw">원본 편집</button>
+      <button class="tab" data-tab="deploy">배포 · 데이터 갱신</button>
+    </nav>
+
+    <!-- 네러티브 -->
+    <section class="pane" id="p-nar">
+      <div class="nar-layout">
+        <aside class="nar-list">
+          <div class="row"><button id="b-new" class="btn">+ 새 네러티브</button></div>
+          <ul id="nar-items"></ul>
+        </aside>
+        <form id="nar-form" class="nar-form" autocomplete="off">
+          <p id="nar-empty" class="muted">왼쪽에서 네러티브를 고르거나 새로 만드세요.</p>
+          <div id="nar-fields" hidden>
+            <div class="grid2">
+              <label>이름<input name="name" required placeholder="예) ESS · AI 전력 인프라"></label>
+              <label>ID (영문 소문자·하이픈, 주소에 쓰임)<input name="id" required pattern="[a-z0-9-]+" placeholder="예) ess-power"></label>
+              <label>단계
+                <select name="status">
+                  <option>가능성</option><option>비약</option><option>검증</option><option>증명</option><option>소멸</option>
+                </select>
+              </label>
+              <label>시작 (YYYY-MM)<input name="started" placeholder="예) 2025-06"></label>
+              <label>숫자 증명 분기 (YYYYQn, 아직이면 비움)<input name="proven" placeholder="예) 2026Q3"></label>
+              <label>같이 볼 지표<input name="kpi" placeholder="예) ESS 수주 GWh, FCF"></label>
+            </div>
+            <label>Thesis (페이지 본문 — 빈 줄로 문단 구분)<textarea name="thesis" rows="7"></textarea></label>
+            <label>종목 (쉼표로 구분: KR-종목코드, US-티커)
+              <input name="stocks" list="stock-ids" placeholder="예) KR-006400, US-VRT">
+            </label>
+            <datalist id="stock-ids"></datalist>
+            <label><span>종목 메모 (한 줄에 하나, 예: KR-006400: 메모)</span><textarea name="notes" rows="3"></textarea></label>
+            <div class="row">
+              <button type="button" id="b-up" class="btn">↑ 위로</button>
+              <button type="button" id="b-down" class="btn">↓ 아래로</button>
+              <button type="button" id="b-del" class="btn danger">삭제</button>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="savebar">
+        <input id="nar-msg" placeholder="변경 메모 (선택)">
+        <button id="b-save-nar" class="btn primary" disabled>GitHub에 저장</button>
+        <span id="nar-status" class="msg"></span>
+      </div>
+    </section>
+
+    <!-- 업로드 -->
+    <section class="pane" id="p-upload" hidden>
+      <p class="muted">내 컴퓨터에서 고친 파일을 그대로 올려 덮어씁니다. YAML 파일은 문법 검사 후 올라갑니다.</p>
+      <div class="grid2">
+        <label>파일 선택<input type="file" id="u-file" accept=".yaml,.yml,.json,.html,.css,.js,.md,.txt"></label>
+        <label>저장 위치
+          <select id="u-target">
+            <option value="narratives.yaml">narratives.yaml (네러티브)</option>
+            <option value="config.yaml">config.yaml (설정·종목)</option>
+            <option value="__custom">직접 입력…</option>
+          </select>
+        </label>
+        <label class="span2" id="u-custom-wrap" hidden>경로<input id="u-custom" placeholder="templates/about.html"></label>
+      </div>
+      <pre id="u-preview" class="preview" hidden></pre>
+      <div class="row"><button id="b-upload" class="btn primary" disabled>업로드</button><span id="u-status" class="msg"></span></div>
+    </section>
+
+    <!-- 원본 편집 -->
+    <section class="pane" id="p-raw" hidden>
+      <div class="row">
+        <select id="r-file"><option>narratives.yaml</option><option>config.yaml</option></select>
+        <button id="b-raw-load" class="btn">불러오기</button>
+        <span id="r-status" class="msg"></span>
+      </div>
+      <textarea id="r-text" class="code" rows="24" spellcheck="false" placeholder="불러오기를 누르세요"></textarea>
+      <div class="row"><button id="b-raw-save" class="btn primary" disabled>GitHub에 저장</button></div>
+    </section>
+
+    <!-- 배포 -->
+    <section class="pane" id="p-deploy" hidden>
+      <div class="row">
+        <button id="b-run" class="btn primary">지금 데이터 갱신 + 배포 실행</button>
+        <button id="b-refresh" class="btn">상태 새로고침</button>
+        <span id="d-status" class="msg"></span>
+      </div>
+      <p class="muted small">매일 새벽 06:17에 자동 실행됩니다. 네러티브를 저장해도 자동으로 다시 배포됩니다.</p>
+      <ul id="runs" class="runs"></ul>
+    </section>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<script src="{{ url('static/admin.js') }}"></script>
+</body>
+</html>

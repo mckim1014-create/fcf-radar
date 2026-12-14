@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ c.name }} ({{ c.ticker }}) 분기 FCF 추이 · 잉여현금흐름 — {{ site.name }}{% endblock %}
+{% block description %}{{ c.name }} 분기별 영업활동현금흐름, CAPEX, 잉여현금흐름(FCF) 추이{% if c.latest %} — 최근 {{ c.latest.period }} FCF {{ c.latest.fcf|signed }}{{ c.unit }}{% endif %}{% if c.current_signals %}, {% for s in c.current_signals %}{{ SIG[s].label }}{% if not loop.last %}·{% endif %}{% endfor %}{% endif %}.{% endblock %}
+{% block body %}
+<nav class="crumb"><a href="{{ url() }}">시그널</a> › {{ c.name }}</nav>
+<header class="stock-head">
+  <h1>{{ m.mkt(c) }} {{ c.name }} <span class="tick-code">{{ c.ticker }}</span></h1>
+  <div class="badges">{{ m.sig_badges(c.current_signals) }}{% if not c.current_signals %}<span class="muted">이번 분기 시그널 없음 · {{ c.streak }}</span>{% endif %}</div>
+  {% if c.narratives %}<div class="nars">{{ m.nar_tags(c) }}</div>{% endif %}
+</header>
+
+{% if c.latest %}
+<section class="kpis">
+  <div><span>{{ c.latest.period }} 영업CF</span><b>{{ c.latest.ocf|num }}</b></div>
+  <div><span>CAPEX</span><b>{{ c.latest.capex|num }}</b></div>
+  <div><span>FCF</span><b class="{{ 'pos' if c.latest.fcf > 0 else 'neg' }}">{{ c.latest.fcf|signed }}</b></div>
+  <div><span>TTM FCF</span><b class="{{ 'pos' if c.latest.ttm_fcf and c.latest.ttm_fcf > 0 else 'neg' }}">{{ c.latest.ttm_fcf|signed }}</b></div>
+  <div class="unit">단위 {{ c.unit }}{% if c.latest.filed %} · 공시 {{ c.latest.filed }}{% endif %}</div>
+</section>
+{% endif %}
+
+{% if c.quality %}
+<section class="quality">
+  <h2>이번 시그널의 질</h2>
+  <ul>{% for q in c.quality %}<li class="q-{{ q.kind }}">{{ q.text }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% for nid, note in c.narrative_notes.items() %}
+<aside class="memo"><b>#{{ nar_by_id[nid].name }}</b> {{ note }}</aside>
+{% endfor %}
+
+<section>
+  <h2>분기 FCF <small>막대 = FCF · 선 = 영업CF · ★ = 시그널 발생 분기</small></h2>
+  <div class="chart-box">{{ c.chart|safe }}</div>
+  {% if c.chart_all %}<details class="more"><summary>전체 이력 차트 ({{ c.quarters|length }}분기 · {{ c.quarters[0].period }}~)</summary><div class="chart-box">{{ c.chart_all|safe }}</div></details>{% endif %}
+</section>
+
+<section>
+  <h2>분기 재무 <small>{{ c.unit }}</small></h2>
+  {% set qs = c.quarters[-12:] %}
+  <div class="table-wrap">
+  <table class="fin">
+    <thead><tr><th></th>{% for q in qs %}<th class="r{% if q.signals %} hit{% endif %}">{{ q.period }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      <tr><th>매출액</th>{% for q in qs %}<td class="r">{{ q.revenue|num }}</td>{% endfor %}</tr>
+      <tr><th>영업이익</th>{% for q in qs %}<td class="r {{ 'neg' if q.op_income is not none and q.op_income < 0 }}">{{ q.op_income|num }}</td>{% endfor %}</tr>
+      <tr><th>영업활동현금흐름</th>{% for q in qs %}<td class="r {{ 'neg' if q.ocf < 0 }}">{{ q.ocf|num }}</td>{% endfor %}</tr>
+      <tr><th>CAPEX</th>{% for q in qs %}<td class="r">{{ q.capex|num }}</td>{% endfor %}</tr>
+      <tr class="fcf-row"><th>FCF</th>{% for q in qs %}<td class="r {{ 'pos' if q.fcf > 0 else 'neg' }}{% if q.signals %} hit{% endif %}">{{ q.fcf|num }}</td>{% endfor %}</tr>
+      <tr><th>TTM FCF</th>{% for q in qs %}<td class="r muted">{{ q.ttm_fcf|num }}</td>{% endfor %}</tr>
+      <tr><th>시그널</th>{% for q in qs %}<td class="r sigcell">{% for s in q.signals %}<span class="dot {{ SIG[s].cls }}" title="{{ SIG[s].label }}"></span>{% endfor %}</td>{% endfor %}</tr>
+    </tbody>
+  </table>
+  </div>
+  {% if c.quarters|length > 12 %}
+  <details class="more"><summary>전체 {{ c.quarters|length }}분기 표 보기</summary>
+  {% set qs = c.quarters %}
+  <div class="table-wrap">
+  <table class="fin">
+    <thead><tr><th></th>{% for q in qs %}<th class="r{% if q.signals %} hit{% endif %}">{{ q.period }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      <tr><th>매출액</th>{% for q in qs %}<td class="r">{{ q.revenue|num }}</td>{% endfor %}</tr>
+      <tr><th>영업이익</th>{% for q in qs %}<td class="r {{ 'neg' if q.op_income is not none and q.op_income < 0 }}">{{ q.op_income|num }}</td>{% endfor %}</tr>
+      <tr><th>영업활동현금흐름</th>{% for q in qs %}<td class="r {{ 'neg' if q.ocf < 0 }}">{{ q.ocf|num }}</td>{% endfor %}</tr>
+      <tr><th>CAPEX</th>{% for q in qs %}<td class="r">{{ q.capex|num }}</td>{% endfor %}</tr>
+      <tr class="fcf-row"><th>FCF</th>{% for q in qs %}<td class="r {{ 'pos' if q.fcf > 0 else 'neg' }}{% if q.signals %} hit{% endif %}">{{ q.fcf|num }}</td>{% endfor %}</tr>
+      <tr><th>TTM FCF</th>{% for q in qs %}<td class="r muted">{{ q.ttm_fcf|num }}</td>{% endfor %}</tr>
+      <tr><th>시그널</th>{% for q in qs %}<td class="r sigcell">{% for s in q.signals %}<span class="dot {{ SIG[s].cls }}" title="{{ SIG[s].label }}"></span>{% endfor %}</td>{% endfor %}</tr>
+    </tbody>
+  </table>
+  </div>
+  </details>
+  {% endif %}
+</section>
+
+{% set history = c.quarters|selectattr('signals')|list %}
+{% if history %}
+<section>
+  <h2>시그널 이력</h2>
+  <ul class="history">
+  {% for q in history|reverse %}
+    <li><b>{{ q.period }}</b> {{ m.sig_badges(q.signals) }} <span class="muted">FCF {{ q.fcf|signed }} {{ c.unit }}</span></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{{ m.ad('stock_bottom') }}
+
+<p class="fine">FCF = 영업활동현금흐름 − 유형자산 취득{% if c.market == 'KR' %}(+무형자산 취득){% endif %}. 분기 수치는 누적 공시값의 차이로 계산했습니다.
+{% if c.market == 'KR' %}출처: OpenDART 연결재무제표.{% else %}출처: SEC EDGAR XBRL. 분기 라벨은 달력 기준입니다.{% endif %}</p>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block body %}
+<section class="hero">
+  <h1>네러티브가 <em>숫자</em>가 되는 순간</h1>
+  <p>한국·미국 상장사 분기 FCF(영업현금흐름 − CAPEX)를 추적해 <b>흑자전환 · 퀀텀점프 · 적자 급감</b>을 잡고,
+  그중 살아있는 네러티브에 묶인 종목을 맨 위에 올립니다.</p>
+  <div class="stats">
+    <div><b>{{ companies|length }}</b><span>추적 종목</span></div>
+    <div><b>{{ hot|length }}</b><span>이번 분기 시그널</span></div>
+    <div><b>{{ combo|length }}</b><span>네러티브 × 숫자</span></div>
+  </div>
+</section>
+
+{{ m.ad('top') }}
+
+{% if combo %}
+<section>
+  <h2>네러티브 × 숫자 <small>네러티브에 묶인 종목 중 FCF 시그널이 뜬 종목</small></h2>
+  <div class="cards">
+  {% for c in combo %}
+    <a class="card" href="{{ url('stock/' ~ c.id ~ '/') }}">
+      <div class="card-top">{{ m.mkt(c) }}<span class="card-name">{{ c.name }}</span><span class="tick-code">{{ c.ticker }}</span></div>
+      <div class="badges">{{ m.sig_badges(c.current_signals) }}</div>
+      <div class="card-fig">
+        <div><span>{{ c.latest.period }} FCF</span><b class="{{ 'pos' if c.latest.fcf > 0 else 'neg' }}">{{ c.latest.fcf|signed }}</b><i>{{ c.unit }}</i></div>
+        {{ c.spark|safe }}
+      </div>
+      <div class="card-nar">{% for nid in c.narratives %}#{{ nar_by_id[nid].name }} {% endfor %}</div>
+      {% for q in c.quality[:2] %}<div class="qnote q-{{ q.kind }}">{{ q.text }}</div>{% endfor %}
+    </a>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section>
+  <h2>전체 종목 <small>점수순 · 시그널 가중치 + 네러티브 보너스 − 질 경고</small></h2>
+  <div class="filters" id="filters">
+    <input type="search" id="q" placeholder="종목명·코드 검색" aria-label="검색">
+    <select id="f-market" aria-label="시장"><option value="">전체 시장</option>{% for mk in markets %}<option>{{ mk }}</option>{% endfor %}</select>
+    <select id="f-signal" aria-label="시그널"><option value="">모든 종목</option><option value="any">시그널 있는 종목만</option>{% for k, s in SIG.items() %}<option value="{{ k }}">{{ s.label }}</option>{% endfor %}</select>
+    <select id="f-nar" aria-label="네러티브"><option value="">모든 네러티브</option>{% for n in narratives %}<option value="{{ n.id }}">{{ n.name }}</option>{% endfor %}</select>
+  </div>
+  <div class="table-wrap">
+  <table class="list" id="list">
+    <thead><tr>
+      <th>종목</th><th>시그널</th><th class="r">최근 FCF</th><th class="r">직전</th><th>최근 8분기</th><th>네러티브</th><th class="r" title="점수">점수</th>
+    </tr></thead>
+    <tbody>
+    {% for c in companies %}
+      {% set prev = c.quarters[-2] if c.quarters|length > 1 else None %}
+      <tr data-name="{{ (c.name ~ ' ' ~ c.ticker)|lower }}" data-market="{{ c.market }}" data-signals="{{ c.current_signals|join(' ') }}" data-nar="{{ c.narratives|join(' ') }}">
+        <td><a href="{{ url('stock/' ~ c.id ~ '/') }}">{{ m.mkt(c) }} <b>{{ c.name }}</b></a> <span class="tick-code">{{ c.ticker }}</span></td>
+        <td>{{ m.sig_badges(c.current_signals) }}{% if not c.fresh %}<span class="stale">공시 지연</span>{% endif %}</td>
+        <td class="r num {{ 'pos' if c.latest and c.latest.fcf > 0 else 'neg' }}">{% if c.latest %}{{ c.latest.fcf|signed }}<i>{{ c.unit }} · {{ c.latest.period }}</i>{% endif %}</td>
+        <td class="r num muted">{% if prev %}{{ prev.fcf|signed }}{% endif %}</td>
+        <td>{{ c.spark|safe }}</td>
+        <td class="nars">{{ m.nar_tags(c) }}</td>
+        <td class="r num">{{ c.score }}</td>
+      </tr>
+      {% if loop.index == 10 %}<tr class="ad-row"><td colspan="7">{{ m.ad('in_list') }}</td></tr>{% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="empty" id="empty" hidden>조건에 맞는 종목이 없습니다.</p>
+</section>
+
+<section>
+  <h2>네러티브 보드</h2>
+  <div class="nar-board">
+  {% for n in narratives %}
+    <a class="nar-card" href="{{ url('narrative/' ~ n.id ~ '/') }}">
+      <span class="stage stage-{{ n.status }}">{{ n.status }}</span>
+      <b>{{ n.name }}</b>
+      <span class="muted">{{ n.members|length }}종목 · 시그널 {{ n.hits }}{% if n.proven %} · 증명 {{ n.proven }}{% endif %}</span>
+    </a>
+  {% endfor %}
+  </div>
+</section>
+{% endblock %}

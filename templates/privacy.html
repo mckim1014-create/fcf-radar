@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}개인정보처리방침 — {{ site.name }}{% endblock %}
+{% block body %}
+<article class="prose">
+<h1>개인정보처리방침</h1>
+<p>{{ site.name }}(이하 '사이트')는 회원가입이나 로그인 없이 이용할 수 있으며, 이용자의 이름·연락처 등 개인정보를 직접 수집하지 않습니다.</p>
+
+<h2>쿠키와 광고</h2>
+<p>사이트는 Google AdSense를 통해 광고를 게재합니다. Google을 포함한 제3자 공급업체는 쿠키를 사용하여 이용자가 이 사이트나 다른 웹사이트를 방문한 기록을 바탕으로 광고를 게재합니다.
+Google은 광고 쿠키를 사용하여 이용자의 이 사이트 및 다른 사이트 방문 기록을 바탕으로 이용자에게 맞춤 광고를 제공할 수 있습니다.</p>
+<p>이용자는 <a href="https://www.google.com/settings/ads" rel="nofollow">Google 광고 설정</a>에서 맞춤 광고를 해제할 수 있으며,
+<a href="https://www.aboutads.info/choices/" rel="nofollow">www.aboutads.info</a>에서 제3자 공급업체의 맞춤 광고용 쿠키 사용을 해제할 수 있습니다.</p>
+
+<h2>방문 통계</h2>
+<p>사이트는 방문 통계를 위해 Google Analytics를 사용할 수 있습니다. 이 과정에서 수집되는 정보(접속 기기, 브라우저, 방문 페이지 등)는 개인을 식별하지 않는 통계 목적으로만 쓰입니다.</p>
+
+<h2>문의</h2>
+<p>개인정보 관련 문의: <a href="mailto:{{ site.contact_email }}">{{ site.contact_email }}</a></p>
+<p class="muted">시행일: {{ today.isoformat() }}</p>
+</article>
+{% endblock %}

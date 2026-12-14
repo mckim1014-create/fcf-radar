@@ -1,0 +1,57 @@
+# ===== FCF 레이더 설정 =====
+site:
+  name: "FCF 레이더"
+  tagline: "네러티브가 숫자로 증명되는 순간을 잡는다"
+  url: "https://example.com"          # 실제 도메인으로 바꾸세요 (sitemap·canonical에 사용)
+  language: "ko"
+  contact_email: "mckimpharm@naver.com"    # 개인정보처리방침·문의 페이지에 표시
+  google_analytics_id: ""             # 선택: G-XXXXXXX
+
+# 관리자 탭: 이 주소는 사이트 어디에도 링크되지 않고 검색엔진에도 안 잡힘.
+# 남이 추측하기 어렵게 바꿔두세요 (예: "admin-7k2q9"). 실제 잠금은 GitHub 토큰이 합니다.
+admin:
+  path: "admin-mck1014"
+  github_repo: ""                     # 예: "내아이디/fcf-radar" (비워두면 관리자 화면에서 입력)
+  branch: "main"
+
+adsense:
+  enabled: false                      # 애드센스 승인 후 true
+  client: "ca-pub-0000000000000000"   # 애드센스 게시자 ID
+  slots:                              # 광고 단위 ID (애드센스 > 광고 > 광고 단위에서 생성)
+    top: ""
+    in_list: ""
+    stock_bottom: ""
+
+data:
+  start_year: 2015                    # 한국 DART 재무제표 API는 2015년부터 제공 (미국 SEC는 자동으로 전체 이력, 대략 2009~2011년부터)
+  kr_include_intangibles: true        # 한국 CAPEX에 무형자산 취득 포함 (FnGuide 방식에 가깝게)
+
+signals:
+  min_negative_quarters: 2
+  quantum_multiple: 2.0
+  narrowing_ratio: 0.3
+  fresh_days: 200
+
+# ===== 추적 종목 =====
+# 처음엔 관심 종목 위주로 작게 시작하세요. 늘리는 건 언제든 가능.
+# kr_all: true 로 바꾸면 상장사 전체 (첫 실행 시 DART 호출이 많아 2~3일에 나눠 채워짐)
+universe:
+  kr_all: false
+  kr:
+    - "006400"   # 삼성SDI
+    - "000660"   # SK하이닉스
+    - "005930"   # 삼성전자
+    - "012450"   # 한화에어로스페이스
+    - "034020"   # 두산에너빌리티
+    - "005180"   # 빙그레
+    - "373220"   # LG에너지솔루션
+    - "267260"   # HD현대일렉트릭
+  us:
+    - NVDA
+    - AAPL
+    - TSLA
+    - MU
+    - TSM
+    - AVGO
+    - VRT
+    - FSLR

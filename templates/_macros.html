@@ -1,0 +1,17 @@
+{% macro ad(slot_name) -%}
+{%- if ads.enabled and not demo and ads.slots[slot_name] -%}
+<div class="ad"><ins class="adsbygoogle" style="display:block" data-ad-client="{{ ads.client }}" data-ad-slot="{{ ads.slots[slot_name] }}" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>
+{%- elif demo -%}
+<div class="ad ad-placeholder">광고 자리 ({{ slot_name }})</div>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro sig_badges(sigs) -%}
+{%- for s in sigs %}<span class="sig {{ SIG[s].cls }}">{{ SIG[s].label }}</span>{% endfor -%}
+{%- endmacro %}
+
+{% macro nar_tags(c) -%}
+{%- for nid in c.narratives %}{% set n = nar_by_id[nid] %}<a class="nar" href="{{ url('narrative/' ~ nid ~ '/') }}">#{{ n.name }}</a>{% endfor -%}
+{%- endmacro %}
+
+{% macro mkt(c) -%}<span class="mkt mkt-{{ c.market|lower }}">{{ c.market }}</span>{%- endmacro %}

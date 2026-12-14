@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ n.name }} 네러티브 — 관련주 FCF 추적 · {{ site.name }}{% endblock %}
+{% block description %}{{ n.name }} 네러티브({{ n.status }} 단계) 관련 종목의 분기 FCF 흐름과 턴어라운드 시그널.{% endblock %}
+{% block body %}
+<nav class="crumb"><a href="{{ url('narrative/') }}">네러티브</a> › {{ n.name }}</nav>
+<h1>{{ n.name }}</h1>
+<div class="stage-line">{% for s in ['가능성','비약','검증','증명'] %}<span class="stage {% if s == n.status %}stage-{{ s }}{% else %}stage-off{% endif %}">{{ s }}</span>{% if not loop.last %}<i>→</i>{% endif %}{% endfor %}</div>
+<p class="muted">시작 {{ n.started }}{% if n.proven %} · 숫자로 처음 증명된 분기 <b>{{ n.proven }}</b>{% else %} · 아직 숫자 증명 전{% endif %}{% if n.kpi %} · 함께 볼 지표: {{ n.kpi }}{% endif %}</p>
+<div class="thesis">{% for para in n.thesis.strip().split('\n\n') %}<p>{{ para }}</p>{% endfor %}</div>
+
+<h2>관련 종목</h2>
+<div class="table-wrap">
+<table class="list">
+  <thead><tr><th>종목</th><th>시그널</th><th class="r">최근 FCF</th><th>최근 8분기</th><th>메모</th></tr></thead>
+  <tbody>
+  {% for c in n.members %}
+    <tr>
+      <td><a href="{{ url('stock/' ~ c.id ~ '/') }}">{{ m.mkt(c) }} <b>{{ c.name }}</b></a></td>
+      <td>{{ m.sig_badges(c.current_signals) }}<span class="muted small">{{ c.streak }}</span></td>
+      <td class="r num {{ 'pos' if c.latest and c.latest.fcf > 0 else 'neg' }}">{% if c.latest %}{{ c.latest.fcf|signed }}<i>{{ c.unit }} · {{ c.latest.period }}</i>{% endif %}</td>
+      <td>{{ c.spark|safe }}</td>
+      <td class="small">{{ c.narrative_notes.get(n.id, '') }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">아직 데이터가 있는 종목이 없습니다.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{{ m.ad('stock_bottom') }}
+{% endblock %}
