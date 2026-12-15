@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ g.name }} {{ '업종' if g.type == 'industry' else '' }} 관련주 FCF 흐름 · {{ g.flow }} — {{ site.name }}{% endblock %}
+{% block description %}{{ g.name }} {{ g.n }}종목의 분기 FCF 흐름. 지금 FCF 플러스 종목 비율, 1년 전 대비 변화, 이번 분기 턴어라운드 시그널 종목.{% endblock %}
+{% block body %}
+<nav class="crumb"><a href="{{ url('themes/') }}">테마 보드</a> › {{ g.name }}</nav>
+<h1>{{ g.name }} <span class="flow flow-{{ g.flow|replace(' ', '-') }}">{{ g.flow }}</span></h1>
+<p class="muted">{{ '한국' if g.market == 'KR' else ('미국' if g.market == 'US' else '한국·미국') }} · {{ g.n }}종목 · {{ flow_meta[g.flow] }}</p>
+
+<section class="kpis">
+  <div><span>지금 FCF 플러스 비율</span><b>{{ (g.now_breadth * 100)|round|int if g.now_breadth is not none else '–' }}%</b></div>
+  <div><span>1년 전 대비</span><b class="{{ 'pos' if g.trend > 0 else ('neg' if g.trend < 0 else '') }}">{{ '%+d'|format((g.trend * 100)|round|int) }}%p</b></div>
+  <div><span>TTM FCF 플러스</span><b>{{ (g.proven * 100)|round|int }}%</b></div>
+  <div><span>이번 분기 개선 시그널</span><b>{{ g.n_sig }}종목</b></div>
+</section>
+
+<section>
+  <h2>FCF 플러스 종목 비율 추이 <small>최근 12분기 · 묶음 전체의 숫자 흐름</small></h2>
+  <div class="chart-box">{{ g.bchart|safe }}</div>
+</section>
+
+{{ m.ad('top') }}
+
+<section>
+  <h2>종목 <small>점수순 · 시세는 외부 사이트로 연결</small></h2>
+  <div class="table-wrap">
+  <table class="list">
+    <thead><tr><th>종목</th><th>시그널</th><th class="r">최근 FCF</th><th class="r">TTM FCF</th><th>최근 8분기</th><th>시세</th></tr></thead>
+    <tbody>
+    {% for c in g.members[:300] %}
+      <tr>
+        <td><a href="{{ url('stock/' ~ c.id ~ '/') }}">{{ m.mkt(c) }} <b>{{ c.name }}</b></a> <span class="tick-code">{{ c.ticker }}</span></td>
+        <td>{{ m.sig_badges(c.current_signals) }}{% if not c.current_signals %}<span class="muted small">{{ c.streak }}</span>{% endif %}</td>
+        <td class="r num {{ 'pos' if c.latest and c.latest.fcf > 0 else 'neg' }}">{% if c.latest %}{{ c.latest.fcf|signed }}<i>{{ c.unit }} · {{ c.latest.period }}</i>{% endif %}</td>
+        <td class="r num muted">{{ c.latest.ttm_fcf|signed if c.latest else '–' }}</td>
+        <td>{{ c.spark|safe }}</td>
+        <td>{% for label, href in c.links[:1] %}<a class="ext" href="{{ href }}" target="_blank" rel="noopener nofollow">{{ label }} ↗</a>{% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if g.members|length > 300 %}<p class="muted small">상위 300종목만 표시</p>{% endif %}
+</section>
+{{ m.ad('stock_bottom') }}
+{% endblock %}

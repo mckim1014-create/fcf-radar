@@ -3,23 +3,24 @@ name: 데이터 갱신 및 배포
 on:
   schedule:
     - cron: "17 21 * * *"   # 매일 06:17 KST (실적 시즌엔 공시가 매일 나옴)
-  workflow_dispatch: {}      # Actions 탭에서 수동 실행
+  workflow_dispatch: {}      # Actions 탭 또는 관리자 페이지에서 수동 실행
   push:
     branches: [main]
     paths: ["narratives.yaml", "config.yaml", "templates/**", "static/**", "pipeline/**"]
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 350
+    # 긴 데이터 받기가 도는 중에도 네러티브 수정(push)은 바로 배포되도록 그룹을 나눔
+    concurrency:
+      group: ${{ github.event_name == 'push' && 'site' || 'fetch' }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
 
@@ -30,32 +31,41 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      # 공시가 끝난 분기 데이터는 다시 받지 않도록 캐시 유지
-      - name: API 캐시 복원
-        uses: actions/cache@v4
+      # 받아둔 데이터(API 캐시 + 종목 데이터)를 이어서 사용
+      - name: 데이터 캐시 복원
+        uses: actions/cache/restore@v4
         with:
-          path: data/cache
-          key: api-cache-${{ github.run_id }}
-          restore-keys: api-cache-
+          path: |
+            data/cache
+            data/companies
+          key: fcf-data-${{ github.run_id }}
+          restore-keys: fcf-data-
 
       - name: 테스트
         run: python tests/test_pipeline.py
 
+      # 네러티브만 고친 경우(push)엔 데이터는 그대로 두고 사이트만 다시 만든다
       - name: 데이터 받기
+        if: github.event_name != 'push' || contains(github.event.head_commit.message, '[data]')
         env:
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python -m pipeline.run fetch
 
-      - name: 종목 데이터 커밋 (변경 이력 = 분기 FCF 히스토리)
-        run: |
-          git config user.name "fcf-radar-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add data/companies
-          git diff --cached --quiet || git commit -m "data: $(date -u +%F) 갱신"
-          git push || true
+      # 시간 초과·한도 도달로 중간에 멈춰도 받은 만큼은 저장
+      - name: 데이터 캐시 저장
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/cache
+            data/companies
+          key: fcf-data-${{ github.run_id }}
 
       - name: 사이트 생성
+        env:
+          RADAR_PASSWORD: ${{ secrets.RADAR_PASSWORD }}
         run: python -m pipeline.run build
 
       - uses: actions/upload-pages-artifact@v3
@@ -65,6 +75,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

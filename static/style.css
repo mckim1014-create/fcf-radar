@@ -177,3 +177,35 @@ tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 details.more { margin-top: 10px; }
 details.more summary { cursor: pointer; color: var(--accent); font-size: 14px; padding: 6px 0; }
 details.more .chart-box, details.more .table-wrap { margin-top: 8px; }
+.sig-chips { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 4px; }
+.sig-chips .sig { font-size: 13px; padding: 4px 10px; }
+.sig-chips .sig:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.chart .ttm-line { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linejoin: round; }
+.grid-tbl td, .grid-tbl th { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+.grid-tbl tbody th { font-weight: 700; }
+.grid-tbl .gcell.gp { background: color-mix(in srgb, var(--pos) calc(var(--a) * 100%), transparent); }
+.grid-tbl .gcell.gn { background: color-mix(in srgb, var(--neg) calc(var(--a) * 100%), transparent); }
+.grid-tbl .gcell { color: var(--ink); }
+.grid-tbl .total { font-weight: 700; border-left: 2px solid var(--line); }
+.grid-tbl .gcell.strong { color: #fff; font-weight: 700; }
+.bchart { width: 100%; height: auto; display: block; }
+.bchart .grid { stroke: var(--line); } .bchart .tick { fill: var(--muted); font-size: 10px; font-family: var(--mono); }
+.bchart .b-area { fill: color-mix(in srgb, var(--pos) 18%, transparent); } .bchart .b-line { fill: none; stroke: var(--pos); stroke-width: 2; }
+.flow { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
+.flow-숫자-확산 { background: #ddf3e8; color: #0b7a54; } .flow-숫자-확인 { background: #e3ebff; color: #2048b8; }
+.flow-숫자-둔화 { background: #fde6e6; color: #b52f32; } .flow-보합 { background: var(--line); color: var(--muted); }
+@media (prefers-color-scheme: dark) { .flow-숫자-확산 { background: #16352a; color: #5fd8a4; } .flow-숫자-확인 { background: #1d2a4a; color: #9db6ff; } .flow-숫자-둔화 { background: #3a1d1f; color: #ff8d8f; } }
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.theme-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.theme-card:hover { border-color: var(--accent); color: inherit; }
+.tc-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.tc-name { font-weight: 700; font-size: 15px; }
+.tc-figs { display: flex; gap: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.tc-figs b { color: var(--ink); font-family: var(--mono); }
+.tc-sig { font-size: 12px; color: var(--muted); }
+.ext { font-size: 13px; margin-right: 12px; color: var(--accent); }
+.tabs-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 14px; }
+.tabs-row a { font-size: 13px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); }
+.tabs-row a.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.row-links { margin-top: 6px; }
+.tabs-row a { margin-left: 0; }

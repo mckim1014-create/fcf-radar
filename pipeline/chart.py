@@ -4,13 +4,15 @@ from __future__ import annotations
 from html import escape
 
 
-def fcf_chart(quarters: list[dict], unit: str, width: int = 760, height: int = 280, max_q: int = 16) -> str:
+def fcf_chart(quarters: list[dict], unit: str, width: int = 1000, height: int = 300, max_q: int = 200) -> str:
     qs = quarters[-max_q:]
     if not qs:
         return ""
     pad_l, pad_r, pad_t, pad_b = 56, 12, 16, 40
     w, h = width - pad_l - pad_r, height - pad_t - pad_b
-    vals = [q["fcf"] for q in qs] + [q["ocf"] for q in qs]
+    ttm = [q.get("ttm_fcf") for q in qs]
+    ttm_q = [t / 4 if t is not None else None for t in ttm]   # 분기 평균으로 환산해 같은 축에
+    vals = [q["fcf"] for q in qs] + [t for t in ttm_q if t is not None]
     vmax, vmin = max(vals + [0]), min(vals + [0])
     if vmax == vmin:
         vmax += 1
@@ -27,7 +29,7 @@ def fcf_chart(quarters: list[dict], unit: str, width: int = 760, height: int = 2
     bw = max(4, step * 0.56)
     parts = [
         f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" '
-        f'aria-label="분기별 FCF와 영업현금흐름 ({escape(unit)})" xmlns="http://www.w3.org/2000/svg">'
+        f'aria-label="분기별 FCF와 TTM 추세 ({escape(unit)})" xmlns="http://www.w3.org/2000/svg">'
     ]
     # 눈금
     for t in _ticks(vmin, vmax):
@@ -54,11 +56,19 @@ def fcf_chart(quarters: list[dict], unit: str, width: int = 760, height: int = 2
                 parts.append(f'<text x="{cx:.1f}" y="{height - pad_b + 16}" class="tick" text-anchor="middle">{q["period"][:4]}</text>')
         elif n <= 12 or i % 2 == (n - 1) % 2:
             parts.append(f'<text x="{cx:.1f}" y="{height - pad_b + 16}" class="tick" text-anchor="middle">{q["period"][2:]}</text>')
-    # 영업CF 선
-    pts = " ".join(f'{pad_l + step * i + step / 2:.1f},{y(q["ocf"]):.1f}' for i, q in enumerate(qs))
-    parts.append(f'<polyline points="{pts}" class="ocf-line"/>')
-    for i, q in enumerate(qs):
-        parts.append(f'<circle cx="{pad_l + step * i + step / 2:.1f}" cy="{y(q["ocf"]):.1f}" r="2.6" class="ocf-dot"/>')
+    # TTM FCF(최근 4분기 합 ÷ 4) 선 — 계절성을 걷어낸 추세
+    seg, segs = [], []
+    for i, t in enumerate(ttm_q):
+        if t is None:
+            if seg:
+                segs.append(seg)
+            seg = []
+        else:
+            seg.append(f"{pad_l + step * i + step / 2:.1f},{y(t):.1f}")
+    if seg:
+        segs.append(seg)
+    for sg in segs:
+        parts.append(f'<polyline points="{" ".join(sg)}" class="ttm-line"/>')
     parts.append("</svg>")
     return "".join(parts)
 
@@ -104,3 +114,28 @@ def _fmt(v: float, unit: str = "") -> str:
     if unit == "$M" and abs(v) >= 1000:
         return f"{v / 1000:g}B"
     return f"{v:,.0f}"
+
+
+def breadth_chart(periods: list[str], vals: list, width: int = 520, height: int = 120) -> str:
+    """묶음 안 FCF 플러스 종목 비율(0~100%) 추이."""
+    pts = [(i, v) for i, v in enumerate(vals) if v is not None]
+    if len(pts) < 2:
+        return ""
+    pad_l, pad_r, pad_t, pad_b = 34, 8, 10, 22
+    w, h = width - pad_l - pad_r, height - pad_t - pad_b
+    n = len(vals)
+    x = lambda i: pad_l + (w * i / (n - 1) if n > 1 else 0)  # noqa: E731
+    y = lambda v: pad_t + (1 - v) * h  # noqa: E731
+    out = [f'<svg class="bchart" viewBox="0 0 {width} {height}" role="img" aria-label="FCF 플러스 종목 비율 추이" xmlns="http://www.w3.org/2000/svg">']
+    for t in (0, 0.5, 1):
+        out.append(f'<line x1="{pad_l}" x2="{width - pad_r}" y1="{y(t):.1f}" y2="{y(t):.1f}" class="grid"/>'
+                   f'<text x="{pad_l - 4}" y="{y(t) + 4:.1f}" class="tick" text-anchor="end">{int(t * 100)}%</text>')
+    area = f"M{x(pts[0][0]):.1f},{y(0):.1f} " + " ".join(f"L{x(i):.1f},{y(v):.1f}" for i, v in pts) + f" L{x(pts[-1][0]):.1f},{y(0):.1f} Z"
+    out.append(f'<path d="{area}" class="b-area"/>')
+    out.append('<polyline points="' + " ".join(f"{x(i):.1f},{y(v):.1f}" for i, v in pts) + '" class="b-line"/>')
+    for i, p in enumerate(periods):
+        if i in (0, n - 1) or i == n // 2:
+            anchor = "start" if i == 0 else ("end" if i == n - 1 else "middle")
+            out.append(f'<text x="{x(i):.1f}" y="{height - 6}" class="tick" text-anchor="{anchor}">{p[2:]}</text>')
+    out.append("</svg>")
+    return "".join(out)

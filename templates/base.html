@@ -26,7 +26,9 @@
     <a class="logo" href="{{ url() }}"><span class="logo-mark">▲</span>{{ site.name }}</a>
     <nav>
       <a href="{{ url() }}">시그널</a>
+      <a href="{{ url('themes/') }}">테마 보드</a>
       <a href="{{ url('narrative/') }}">네러티브</a>
+      {% if radar_public %}<a href="{{ url('radar/') }}">테마 레이더</a>{% endif %}
       <a href="{{ url('about/') }}">방법론</a>
     </nav>
   </div>

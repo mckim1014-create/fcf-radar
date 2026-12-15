@@ -8,6 +8,7 @@
   <h1>{{ m.mkt(c) }} {{ c.name }} <span class="tick-code">{{ c.ticker }}</span></h1>
   <div class="badges">{{ m.sig_badges(c.current_signals) }}{% if not c.current_signals %}<span class="muted">이번 분기 시그널 없음 · {{ c.streak }}</span>{% endif %}</div>
   {% if c.narratives %}<div class="nars">{{ m.nar_tags(c) }}</div>{% endif %}
+  <div class="row-links">{% if c.industry_name %}<span class="muted small">업종 {{ c.industry_name }}</span> · {% endif %}<span class="muted small">시세</span> {% for label, href in c.links %}<a class="ext" href="{{ href }}" target="_blank" rel="noopener nofollow">{{ label }} ↗</a>{% endfor %}</div>
 </header>
 
 {% if c.latest %}
@@ -32,9 +33,30 @@
 {% endfor %}
 
 <section>
-  <h2>분기 FCF <small>막대 = FCF · 선 = 영업CF · ★ = 시그널 발생 분기</small></h2>
+  <h2>{{ c.quarters|length }}분기 FCF 흐름 <small>{{ c.quarters[0].period }} ~ {{ c.quarters[-1].period }} · 막대 = 분기 FCF · 선 = 최근 4분기 평균(계절성 제거) · ★ = 시그널</small></h2>
   <div class="chart-box">{{ c.chart|safe }}</div>
-  {% if c.chart_all %}<details class="more"><summary>전체 이력 차트 ({{ c.quarters|length }}분기 · {{ c.quarters[0].period }}~)</summary><div class="chart-box">{{ c.chart_all|safe }}</div></details>{% endif %}
+</section>
+
+<section>
+  <h2>연도 × 분기 한눈에 <small>{{ c.unit }} · 초록 = 플러스, 빨강 = 마이너스, 진할수록 큼{% if c.grid.full_years %} · 연간 FCF 플러스 {{ c.grid.pos_years }}/{{ c.grid.full_years }}년{% endif %}</small></h2>
+  <div class="table-wrap">
+  <table class="grid-tbl">
+    <thead><tr><th>연도</th><th class="r">1분기</th><th class="r">2분기</th><th class="r">3분기</th><th class="r">4분기</th><th class="r">연간 합계</th><th class="r">전년 대비</th></tr></thead>
+    <tbody>
+    {% for r in c.grid.rows %}
+      <tr>
+        <th>{{ r.year }}</th>
+        {% for cell in r.cells %}
+          {% if cell.v is none %}<td class="r muted">–</td>
+          {% else %}<td class="r gcell {{ 'gp' if cell.v > 0 else 'gn' }}{{ ' strong' if cell.a > 0.55 }}" style="--a: {{ cell.a }}">{{ cell.v|num }}</td>{% endif %}
+        {% endfor %}
+        <td class="r total {{ 'pos' if r.total is not none and r.total > 0 else ('neg' if r.total is not none else 'muted') }}">{% if r.total is not none %}{{ r.total|num }}{% else %}<span class="muted" title="분기 일부만 있음">({{ r.partial|num }})</span>{% endif %}</td>
+        <td class="r muted">{{ r.yoy|signed }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
 </section>
 
 <section>
@@ -89,6 +111,6 @@
 
 {{ m.ad('stock_bottom') }}
 
-<p class="fine">FCF = 영업활동현금흐름 − 유형자산 취득{% if c.market == 'KR' %}(+무형자산 취득){% endif %}. 분기 수치는 누적 공시값의 차이로 계산했습니다.
+<p class="fine">FCF = 영업활동현금흐름 − 유형자산 취득(CAPEX). 분기 수치는 누적 공시값의 차이로 계산했습니다.
 {% if c.market == 'KR' %}출처: OpenDART 연결재무제표.{% else %}출처: SEC EDGAR XBRL. 분기 라벨은 달력 기준입니다.{% endif %}</p>
 {% endblock %}

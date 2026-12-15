@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}테마 보드 — 업종·테마별 FCF 흐름{% if view != 'all' %} ({{ view_label }}){% endif %} · {{ site.name }}{% endblock %}
+{% block description %}네러티브·업종별로 FCF(잉여현금흐름)가 좋아지는 종목이 늘고 있는지, 이미 숫자로 확인됐는지, 둔화되는지 공시 데이터로 보여줍니다.{% endblock %}
+{% block body %}
+<h1>테마 보드</h1>
+<p class="lead">주가가 아니라 <b>숫자(FCF)</b>로 보는 테마 흐름입니다. 묶음 안에서 FCF가 좋아지는 종목이 늘고 있으면 <span class="flow flow-숫자-확산">숫자 확산</span>,
+이미 대부분 FCF를 내고 있으면 <span class="flow flow-숫자-확인">숫자 확인</span>, 줄어들면 <span class="flow flow-숫자-둔화">숫자 둔화</span>입니다.
+주가는 각 종목 페이지에서 외부 시세 사이트로 연결됩니다.</p>
+
+<nav class="tabs-row">
+  <a href="{{ url('themes/') }}" class="{{ 'on' if view == 'all' }}">전체</a>
+  <a href="{{ url('themes/narratives/') }}" class="{{ 'on' if view == 'narrative' }}">내 네러티브</a>
+  <a href="{{ url('themes/kr/') }}" class="{{ 'on' if view == 'KR' }}">한국 업종</a>
+  <a href="{{ url('themes/us/') }}" class="{{ 'on' if view == 'US' }}">미국 업종</a>
+</nav>
+
+{{ m.ad('top') }}
+
+<div class="theme-grid">
+{% for g in groups %}
+  <a class="theme-card" href="{{ url(('narrative/' ~ g.slug ~ '/') if g.type == 'narrative' else ('themes/' ~ g.slug ~ '/')) }}">
+    <div class="tc-top">
+      <span class="flow flow-{{ g.flow|replace(' ', '-') }}">{{ g.flow }}</span>
+      <span class="muted small">{% if g.type == 'narrative' %}네러티브{% if g.status %} · 내 판단 <b>{{ g.status }}</b>{% endif %}{% else %}{{ '한국' if g.market == 'KR' else '미국' }} 업종{% endif %}</span>
+    </div>
+    <div class="tc-name">{{ g.name }} <span class="muted small">{{ g.n }}종목</span></div>
+    {{ g.bchart|safe }}
+    <div class="tc-figs">
+      <span>지금 FCF 플러스 <b>{{ (g.now_breadth * 100)|round|int if g.now_breadth is not none else '–' }}%</b></span>
+      <span>1년 전 대비 <b class="{{ 'pos' if g.trend > 0 else ('neg' if g.trend < 0 else '') }}">{{ '%+d'|format((g.trend * 100)|round|int) }}%p</b></span>
+      <span>이번 분기 개선 <b>{{ (g.improving * 100)|round|int }}%</b></span>
+    </div>
+    {% if g.sig_members %}<div class="tc-sig">시그널: {% for c in g.sig_members[:3] %}{{ c.name }}{% if not loop.last %} · {% endif %}{% endfor %}{% if g.n_sig > 3 %} 외 {{ g.n_sig - 3 }}{% endif %}</div>{% endif %}
+  </a>
+  {% if loop.index == 12 %}</div>{{ m.ad('in_list') }}<div class="theme-grid">{% endif %}
+{% else %}
+  <p class="muted">아직 묶음을 만들 데이터가 없어요. (업종 정보는 데이터 갱신이 몇 번 돌면 채워집니다)</p>
+{% endfor %}
+</div>
+<p class="fine">숫자 확산 = 이번 분기 개선 시그널 종목 25% 이상 또는 FCF 플러스 비율이 1년 전보다 15%p 이상 증가. 숫자 둔화 = 15%p 이상 감소. 숫자 확인 = 60% 이상이 TTM FCF 플러스.
+업종은 한국 KSIC 중분류, 미국 SIC 기준이며 5종목 이상인 업종만 표시합니다.</p>
+{% endblock %}

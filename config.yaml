@@ -14,6 +14,13 @@ admin:
   github_repo: ""                     # 예: "내아이디/fcf-radar" (비워두면 관리자 화면에서 입력)
   branch: "main"
 
+# 테마 레이더 (주가 × FCF)
+# 주가 데이터(공공데이터포털·야후)는 상업적 이용·재배포가 금지라 기본은 '나만 보기'(비밀번호 암호화).
+# KRX 등에서 상업용 주가 데이터를 정식으로 쓰게 되면 public: true 로 바꾸면 공개 메뉴가 생깁니다.
+radar:
+  public: false
+  us_prices: true
+
 adsense:
   enabled: false                      # 애드센스 승인 후 true
   client: "ca-pub-0000000000000000"   # 애드센스 게시자 ID
@@ -23,8 +30,11 @@ adsense:
     stock_bottom: ""
 
 data:
-  start_year: 2015                    # 한국 DART 재무제표 API는 2015년부터 제공 (미국 SEC는 자동으로 전체 이력, 대략 2009~2011년부터)
-  kr_include_intangibles: true        # 한국 CAPEX에 무형자산 취득 포함 (FnGuide 방식에 가깝게)
+  start_year: 2015                    # 한국 DART 재무제표 API는 2015년부터 (미국 SEC는 자동으로 전체 이력)
+  kr_include_intangibles: false       # false = CAPEX에 유형자산 취득만 (FnGuide·증권사 화면과 같은 방식)
+  dart_daily_calls: 19000             # DART 하루 한도(약 2만) 안에서 한 번 실행에 쓸 호출 수
+  dart_threads: 4                     # 동시에 받는 종목 수
+  fetch_minutes: 300                  # 한 번 실행에 데이터 받기에 쓸 최대 시간(분). GitHub 한도는 6시간
 
 signals:
   min_negative_quarters: 2
@@ -33,10 +43,13 @@ signals:
   fresh_days: 200
 
 # ===== 추적 종목 =====
-# 처음엔 관심 종목 위주로 작게 시작하세요. 늘리는 건 언제든 가능.
-# kr_all: true 로 바꾸면 상장사 전체 (첫 실행 시 DART 호출이 많아 2~3일에 나눠 채워짐)
+# 기본은 시장 전체. 아래 kr/us 목록은 '먼저 받을 종목'(우선순위)으로 쓰입니다.
+# 한국 전체(코스피·코스닥 약 2,500종목)는 처음 채우는 데 DART 한도 때문에 일주일쯤 걸리고,
+# 그 뒤로는 새 분기보고서를 낸 회사만 골라서 갱신합니다.
 universe:
-  kr_all: false
+  kr_all: true
+  us_all: true
+  us_exchanges: ["Nasdaq", "NYSE"]
   kr:
     - "006400"   # 삼성SDI
     - "000660"   # SK하이닉스
@@ -46,12 +59,11 @@ universe:
     - "005180"   # 빙그레
     - "373220"   # LG에너지솔루션
     - "267260"   # HD현대일렉트릭
-  us:
+  us:            # us_all: false 일 때만 사용
     - NVDA
     - AAPL
     - TSLA
     - MU
-    - TSM
     - AVGO
     - VRT
     - FSLR

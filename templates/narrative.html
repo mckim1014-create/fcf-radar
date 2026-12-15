@@ -9,6 +9,17 @@
 <p class="muted">시작 {{ n.started }}{% if n.proven %} · 숫자로 처음 증명된 분기 <b>{{ n.proven }}</b>{% else %} · 아직 숫자 증명 전{% endif %}{% if n.kpi %} · 함께 볼 지표: {{ n.kpi }}{% endif %}</p>
 <div class="thesis">{% for para in n.thesis.strip().split('\n\n') %}<p>{{ para }}</p>{% endfor %}</div>
 
+{% if g %}
+<h2>숫자 흐름 <span class="flow flow-{{ g.flow|replace(' ', '-') }}">{{ g.flow }}</span> <small>{{ flow_meta[g.flow] }}</small></h2>
+<section class="kpis">
+  <div><span>지금 FCF 플러스 비율</span><b>{{ (g.now_breadth * 100)|round|int if g.now_breadth is not none else '–' }}%</b></div>
+  <div><span>1년 전 대비</span><b class="{{ 'pos' if g.trend > 0 else ('neg' if g.trend < 0 else '') }}">{{ '%+d'|format((g.trend * 100)|round|int) }}%p</b></div>
+  <div><span>TTM FCF 플러스</span><b>{{ (g.proven * 100)|round|int }}%</b></div>
+  <div><span>이번 분기 개선 시그널</span><b>{{ g.n_sig }}종목</b></div>
+</section>
+{% if g.bchart %}<div class="chart-box" style="margin-top:12px">{{ g.bchart|safe }}</div>{% endif %}
+{% endif %}
+
 <h2>관련 종목</h2>
 <div class="table-wrap">
 <table class="list">

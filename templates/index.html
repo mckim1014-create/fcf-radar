@@ -6,10 +6,11 @@
   <p>한국·미국 상장사 분기 FCF(영업현금흐름 − CAPEX)를 추적해 <b>흑자전환 · 퀀텀점프 · 적자 급감</b>을 잡고,
   그중 살아있는 네러티브에 묶인 종목을 맨 위에 올립니다.</p>
   <div class="stats">
-    <div><b>{{ companies|length }}</b><span>추적 종목</span></div>
-    <div><b>{{ hot|length }}</b><span>이번 분기 시그널</span></div>
-    <div><b>{{ combo|length }}</b><span>네러티브 × 숫자</span></div>
+    <div><b>{{ '{:,}'.format(total) }}</b><span>추적 종목</span></div>
+    <div><b>{{ '{:,}'.format(hot|length) }}</b><span>이번 분기 시그널</span></div>
+    <div><b>{{ combo_total }}</b><span>네러티브 × 숫자</span></div>
   </div>
+  <div class="sig-chips">{% for k, s in SIG.items() %}<a class="sig {{ s.cls }}" href="?s={{ k }}">{{ s.label }} {{ '{:,}'.format(sig_counts[k]) }}</a>{% endfor %}</div>
 </section>
 
 {{ m.ad('top') }}
@@ -34,12 +35,27 @@
 </section>
 {% endif %}
 
+{% if themes_top %}
 <section>
-  <h2>전체 종목 <small>점수순 · 시그널 가중치 + 네러티브 보너스 − 질 경고</small></h2>
-  <div class="filters" id="filters">
+  <h2>숫자가 퍼지는 테마 <small>FCF 개선 종목이 늘고 있는 묶음 · <a href="{{ url('themes/') }}">테마 보드 전체 →</a></small></h2>
+  <div class="theme-grid">
+  {% for g in themes_top %}
+    <a class="theme-card" href="{{ url(('narrative/' ~ g.slug ~ '/') if g.type == 'narrative' else ('themes/' ~ g.slug ~ '/')) }}">
+      <div class="tc-top"><span class="flow flow-{{ g.flow|replace(' ', '-') }}">{{ g.flow }}</span><span class="muted small">{{ '네러티브' if g.type == 'narrative' else (('한국' if g.market == 'KR' else '미국') ~ ' 업종') }}</span></div>
+      <div class="tc-name">{{ g.name }} <span class="muted small">{{ g.n }}종목</span></div>
+      <div class="tc-figs"><span>FCF 플러스 <b>{{ (g.now_breadth * 100)|round|int if g.now_breadth is not none else '–' }}%</b></span><span>1년 전 대비 <b class="{{ 'pos' if g.trend > 0 else 'neg' }}">{{ '%+d'|format((g.trend * 100)|round|int) }}%p</b></span><span>개선 <b>{{ g.n_sig }}종목</b></span></div>
+    </a>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section>
+  <h2 id="all">종목 찾기 <small id="list-caption">이번 분기 시그널 상위 {{ companies|length }}종목 · 검색·필터는 전체 {{ '{:,}'.format(total) }}종목에서 찾아요</small></h2>
+  <div class="filters" id="filters" data-search="{{ url('search.json') }}" data-root="{{ root }}" data-pretty="{{ 'index.html' not in url('stock/') }}">
     <input type="search" id="q" placeholder="종목명·코드 검색" aria-label="검색">
     <select id="f-market" aria-label="시장"><option value="">전체 시장</option>{% for mk in markets %}<option>{{ mk }}</option>{% endfor %}</select>
-    <select id="f-signal" aria-label="시그널"><option value="">모든 종목</option><option value="any">시그널 있는 종목만</option>{% for k, s in SIG.items() %}<option value="{{ k }}">{{ s.label }}</option>{% endfor %}</select>
+    <select id="f-signal" aria-label="시그널"><option value="">모든 종목</option><option value="any">시그널 있는 종목만</option><option value="none">시그널 없는 종목</option>{% for k, s in SIG.items() %}<option value="{{ k }}">{{ s.label }}</option>{% endfor %}</select>
     <select id="f-nar" aria-label="네러티브"><option value="">모든 네러티브</option>{% for n in narratives %}<option value="{{ n.id }}">{{ n.name }}</option>{% endfor %}</select>
   </div>
   <div class="table-wrap">
@@ -65,6 +81,7 @@
   </table>
   </div>
   <p class="empty" id="empty" hidden>조건에 맞는 종목이 없습니다.</p>
+  <p class="muted small" id="more" hidden></p>
 </section>
 
 <section>

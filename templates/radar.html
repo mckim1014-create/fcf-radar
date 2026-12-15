@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}테마 레이더 — {{ site.name }}{% endblock %}
+{% block description %}주가가 뜨거운 테마와 종목이 네러티브의 어느 단계(비약·검증·증명)에 있는지 FCF로 판정합니다.{% endblock %}
+{% block head %}{% if private %}<meta name="robots" content="noindex, nofollow">{% endif %}
+<link rel="stylesheet" href="{{ url('static/radar.css') }}">{% endblock %}
+{% block body %}
+<div id="radar" data-src="{{ src }}" data-encrypted="{{ 1 if private else 0 }}" data-root="{{ root }}" data-pretty="{{ 'index.html' not in url('stock/') }}">
+  <header class="rd-head">
+    <h1>테마 레이더</h1>
+    <p class="lead">주가가 움직이는 묶음과 종목을 FCF와 겹쳐서 <b>비약 · 검증 · 증명 · 숫자 선행</b>으로 나눕니다.</p>
+    <p class="muted small" id="rd-asof"></p>
+  </header>
+
+  {% if private %}
+  <section class="panel rd-lock" id="rd-lock">
+    <h2>나만 보기</h2>
+    <p class="muted small">주가 데이터 이용 조건 때문에 이 페이지는 암호화되어 있어요. GitHub Secrets에 넣은 <code>RADAR_PASSWORD</code>를 입력하세요.</p>
+    <form id="rd-form" class="row">
+      <input type="password" id="rd-pw" placeholder="레이더 비밀번호" autocomplete="current-password" required>
+      <label class="chk"><input type="checkbox" id="rd-remember"> 이 기기에서 기억</label>
+      <button class="btn primary" type="submit">열기</button>
+      <span id="rd-msg" class="msg"></span>
+    </form>
+  </section>
+  {% endif %}
+
+  <div id="rd-body" hidden>
+    <div class="legend">
+      <span class="st st-비약">비약</span> 주가↑ · FCF 숫자 없음
+      <span class="st st-검증">검증</span> 주가↑ · 숫자 개선 중
+      <span class="st st-증명">증명</span> 주가↑ · 숫자 확인(TTM FCF 플러스)
+      <span class="st st-숫자-선행">숫자 선행</span> 주가 잠잠 · 숫자는 좋아지는 중
+    </div>
+    <div class="row rd-filters">
+      <select id="rd-market" aria-label="시장"><option value="">한국+미국</option><option value="KR">한국</option><option value="US">미국</option></select>
+      <select id="rd-type" aria-label="묶음"><option value="">네러티브+업종</option><option value="narrative">내 네러티브</option><option value="industry">업종</option></select>
+      <select id="rd-sort" aria-label="정렬"><option value="r1m">1개월 수익률순</option><option value="r1w">1주 수익률순</option><option value="breadth">상승 종목 비율순</option></select>
+    </div>
+
+    <section>
+      <h2>뜨거운 묶음 <small>묶음 안 종목들의 1개월 수익률 중앙값 · 10% 이상 오른 종목 비율 · 숫자 비율</small></h2>
+      <div id="rd-groups" class="rd-groups"></div>
+      <button id="rd-more-groups" class="btn" hidden>묶음 더 보기</button>
+    </section>
+
+    <section id="rd-detail" hidden>
+      <h2 id="rd-detail-title"></h2>
+      <div class="table-wrap"><table class="list" id="rd-detail-table"></table></div>
+    </section>
+
+    <section>
+      <h2>단계별 종목 <small>각 단계 상위 15종목</small></h2>
+      <div class="rd-stages" id="rd-stages"></div>
+    </section>
+
+    <section>
+      <h2>종목 검색</h2>
+      <input type="search" id="rd-q" class="rd-q" placeholder="종목명·코드·업종">
+      <div class="table-wrap"><table class="list" id="rd-search"></table></div>
+    </section>
+  </div>
+</div>
+<script src="{{ url('static/radar.js') }}" defer></script>
+{% endblock %}
